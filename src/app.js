@@ -1,11 +1,17 @@
-import React, { useState, useEffect, useRef } from 'react';
-import Sidebar from './components/Sidebar';
-import Message from './components/Message';
-import ChatInput from './components/ChatInput';
-import { fetchUserChats, getChatHistory, startNewChatApi, sendChatMessage, closeChatApi } from './api/chatApi';
-import MessageShimmer from './components/MessageShimmer';
-import { User as UserIcon, LogOut, ChevronDown } from 'lucide-react';
-import Auth from './components/Auth';
+import React, { useState, useEffect, useRef } from "react";
+import Sidebar from "./components/Sidebar";
+import Message from "./components/Message";
+import ChatInput from "./components/ChatInput";
+import {
+  fetchUserChats,
+  getChatHistory,
+  startNewChatApi,
+  sendChatMessage,
+  closeChatApi,
+} from "./api/chatApi";
+import MessageShimmer from "./components/MessageShimmer";
+import { User as UserIcon, LogOut, ChevronDown } from "lucide-react";
+import Auth from "./components/Auth";
 
 function App() {
   const [chats, setChats] = useState([]);
@@ -14,43 +20,51 @@ function App() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef(null);
-  
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
   // Dynamic User States
   const [token, setToken] = useState(localStorage.getItem("token"));
   const [username, setUsername] = useState(localStorage.getItem("username"));
-  const [loggedInUserId, setLoggedInUserId] = useState(localStorage.getItem("userId")); // Real ID from DB
+  const [loggedInUserId, setLoggedInUserId] = useState(
+    localStorage.getItem("userId"),
+  ); // Real ID from DB
   const [showProfile, setShowProfile] = useState(false);
 
   // Fetch list whenever the user state changes or on initial load
-  useEffect(() => { 
-    if (token && loggedInUserId) fetchList(); 
+  useEffect(() => {
+    if (token && loggedInUserId) fetchList();
   }, [token, loggedInUserId]);
 
-  useEffect(() => { 
-    scrollRef.current?.scrollIntoView({ behavior: "smooth" }); 
+  useEffect(() => {
+    scrollRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   const fetchList = async () => {
-  try {
-    const res = await fetchUserChats();
-    
-    if (res.data && Array.isArray(res.data)) {
-      setChats(res.data);
-    } else {
-      // THIS WILL TELL US THE PROBLEM:
-      console.error("DEBUG: Backend sent this instead of an array:"+res.data);
-      
-      // If it's an auth error, log the user out
-      if (res.data.error === "Access denied" || res.data.error === "Invalid Token") {
-        handleLogout(); 
+    try {
+      const res = await fetchUserChats();
+
+      if (res.data && Array.isArray(res.data)) {
+        setChats(res.data);
+      } else {
+        // THIS WILL TELL US THE PROBLEM:
+        console.error(
+          "DEBUG: Backend sent this instead of an array:" + res.data,
+        );
+
+        // If it's an auth error, log the user out
+        if (
+          res.data.error === "Access denied" ||
+          res.data.error === "Invalid Token"
+        ) {
+          handleLogout();
+        }
+        setChats([]);
       }
+    } catch (e) {
+      console.error("Network Error:", e);
       setChats([]);
     }
-  } catch (e) {
-    console.error("Network Error:", e);
-    setChats([]);
-  }
-};
+  };
 
   const handleNewChatClick = async () => {
     // Auto-save active chat if it has content
@@ -69,9 +83,9 @@ function App() {
   const handleLoadChat = async (id) => {
     // Auto-save current active chat before switching to another
     if (currentId && currentId !== id && messages.length > 0) {
-        await closeChatApi(currentId);
+      await closeChatApi(currentId);
     }
-    
+
     try {
       const res = await getChatHistory(id);
       setCurrentId(id);
@@ -93,20 +107,26 @@ function App() {
         const res = await startNewChatApi();
         activeId = res.data.conversationId;
         setCurrentId(activeId);
-      } catch (e) { 
-        return console.error("Could not auto-start chat", e); 
+      } catch (e) {
+        return console.error("Could not auto-start chat", e);
       }
     }
 
     const userText = input;
-    setMessages(prev => [...prev, { role: "user", parts: [{ text: userText }] }]);
+    setMessages((prev) => [
+      ...prev,
+      { role: "user", parts: [{ text: userText }] },
+    ]);
     setInput("");
     setLoading(true);
 
     try {
       // FIX HERE: Removed loggedInUserId
-      const res = await sendChatMessage(activeId, userText); 
-      setMessages(prev => [...prev, { role: "model", parts: [{ text: res.data }] }]);
+      const res = await sendChatMessage(activeId, userText);
+      setMessages((prev) => [
+        ...prev,
+        { role: "model", parts: [{ text: res.data }] },
+      ]);
     } catch (e) {
       console.error("Chat sending error", e); // This is where your error was
     } finally {
@@ -119,7 +139,7 @@ function App() {
     localStorage.setItem("token", data.token);
     localStorage.setItem("username", data.username);
     localStorage.setItem("userId", data.id); // This is the unique _id from backend
-    
+
     setToken(data.token);
     setUsername(data.username);
     setLoggedInUserId(data.id);
@@ -138,17 +158,22 @@ function App() {
 
   return (
     <div className="flex h-screen bg-[#212121] text-white overflow-hidden">
-      <Sidebar 
-        chats={chats} 
-        currentId={currentId} 
-        onNewChat={handleNewChatClick} 
-        onLoadChat={handleLoadChat}
+      <Sidebar
+        chats={chats}
+        currentId={currentId}
+        onNewChat={handleNewChatClick}
+        onLoadChat={(id) => {
+          handleLoadChat(id);
+          setIsSidebarOpen(false); // auto-close on mobile
+        }}
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
       />
 
       <main className="flex-1 flex flex-col relative">
         {/* TOP RIGHT PROFILE ICON */}
         <div className="absolute top-4 right-4 z-50">
-          <button 
+          <button
             onClick={() => setShowProfile(!showProfile)}
             className="flex items-center gap-2 bg-[#2f2f2f] hover:bg-[#3f3f3f] p-1 pr-3 rounded-full transition-all border border-white/10 shadow-xl"
           >
@@ -156,7 +181,10 @@ function App() {
               {username ? username[0] : "?"}
             </div>
             <span className="text-sm font-medium">{username}</span>
-            <ChevronDown size={14} className={`transition-transform duration-200 ${showProfile ? 'rotate-180' : ''}`} />
+            <ChevronDown
+              size={14}
+              className={`transition-transform duration-200 ${showProfile ? "rotate-180" : ""}`}
+            />
           </button>
 
           {showProfile && (
@@ -164,9 +192,11 @@ function App() {
               <div className="px-4 py-2 border-b border-white/5 mb-2">
                 <p className="text-xs text-gray-500">Account</p>
                 <p className="text-sm font-bold truncate">{username}</p>
-                <p className="text-[10px] text-gray-400 truncate opacity-50">ID: {loggedInUserId}</p>
+                <p className="text-[10px] text-gray-400 truncate opacity-50">
+                  ID: {loggedInUserId}
+                </p>
               </div>
-              <button 
+              <button
                 onClick={handleLogout}
                 className="w-full flex items-center gap-3 px-4 py-2 text-red-400 hover:bg-red-400/10 transition-colors"
               >
@@ -176,20 +206,20 @@ function App() {
           )}
         </div>
 
-       {/* CHAT AREA */}
+        {/* CHAT AREA */}
         <div className="flex-1 overflow-y-auto pt-16 px-4 custom-scrollbar">
           <div className="max-w-3xl mx-auto pt-10">
             {messages.length === 0 && !loading && (
-               <div className="flex flex-col items-center justify-center mt-20 opacity-30">
-                  <h1 className="text-4xl font-bold tracking-tight">Mini GPT</h1>
-                  <p className="mt-2 text-lg">Your Personal AI Assistant</p>
-               </div>
+              <div className="flex flex-col items-center justify-center mt-20 opacity-30">
+                <h1 className="text-4xl font-bold tracking-tight">Mini GPT</h1>
+                <p className="mt-2 text-lg">Your Personal AI Assistant</p>
+              </div>
             )}
-            
+
             {messages.map((m, i) => (
               <Message key={i} role={m.role} text={m.parts[0].text} />
             ))}
-            
+
             {loading && <MessageShimmer />}
 
             <div ref={scrollRef} />
@@ -198,15 +228,15 @@ function App() {
 
         {/* INPUT BOX */}
         <div className="bg-linear-to-t from-[#212121] via-[#212121] to-transparent pt-10 px-4">
-            <ChatInput 
-                input={input} 
-                setInput={setInput} 
-                onSend={handleSend} 
-                disabled={loading} 
-            />
-            <p className="text-center text-[10px] text-gray-500 pb-4 mt-2">
-                Conversation history is synced automatically to your account.
-            </p>
+          <ChatInput
+            input={input}
+            setInput={setInput}
+            onSend={handleSend}
+            disabled={loading}
+          />
+          <p className="text-center text-[10px] text-gray-500 pb-4 mt-2">
+            Conversation history is synced automatically to your account.
+          </p>
         </div>
       </main>
     </div>

@@ -1,25 +1,33 @@
 import React from 'react';
-import { Bot } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 
-const MessageShimmer = () => {
-  return (
-    <div className="flex w-full mb-4 justify-start">
-      <div className="flex max-w-[80%] gap-3 flex-row">
-        {/* Avatar - Pulse effect */}
-        <div className="w-8 h-8 rounded-full bg-gray-600 flex items-center justify-center shrink-0 animate-pulse">
-          <Bot size={18} className="text-gray-400" />
-        </div>
-
-        {/* Shimmering Bubble */}
-        <div className="bg-[#2f2f2f] p-4 rounded-2xl rounded-tl-none w-64 space-y-3">
-          {/* Three shimmering bars of different widths */}
-          <div className="h-3 bg-gray-600 rounded-full w-full animate-pulse"></div>
-          <div className="h-3 bg-gray-600 rounded-full w-5/6 animate-pulse"></div>
-          <div className="h-3 bg-gray-600 rounded-full w-2/3 animate-pulse"></div>
-        </div>
-      </div>
+const MessageShimmer = () => (
+  <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', marginBottom: '20px' }}>
+    <div style={{
+      width: '32px', height: '32px', borderRadius: '10px',
+      background: 'rgba(217,119,6,0.08)',
+      border: '1px solid rgba(217,119,6,0.15)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+    }}>
+      <Sparkles size={14} color="#d97706" style={{ animation: 'spin 1.5s linear infinite' }} />
     </div>
-  );
-};
+    <div style={{
+      background: '#1a1a1a', border: '1px solid #222',
+      borderRadius: '4px 14px 14px 14px',
+      padding: '14px 16px', width: '220px',
+    }}>
+      <style>{`
+        @keyframes shimmer {
+          0% { opacity: 0.3; } 50% { opacity: 0.7; } 100% { opacity: 0.3; }
+        }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .shimmer-bar { height: 10px; border-radius: 6px; background: #2a2a2a; animation: shimmer 1.4s ease-in-out infinite; }
+      `}</style>
+      <div className="shimmer-bar" style={{ width: '100%', marginBottom: '9px' }} />
+      <div className="shimmer-bar" style={{ width: '80%', marginBottom: '9px', animationDelay: '0.15s' }} />
+      <div className="shimmer-bar" style={{ width: '55%', animationDelay: '0.3s' }} />
+    </div>
+  </div>
+);
 
 export default MessageShimmer;
